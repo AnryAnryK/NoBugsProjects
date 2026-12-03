@@ -50,13 +50,7 @@ public class UpdateCustomerNameParametrizedPositiveTests extends BaseTest {
 		softly.assertThat(customerNameMessageResponse).isEqualTo(actualMessageValidation);
 
 		//проверяем через .get что имя поменялось на новое корректное
-		String actualName = new ProfileRequester(
-				RequestSpecs.authAsUser(username, password),
-				ResponseSpecs.requestReturnsOK())
-				.get()
-				.extract()
-				.as(CustomerNameResponse.class)
-				.getName();
+		String actualName = new CustomerUpdateNameStep(username, password).getCustomerName();
 		softly.assertThat(actualName).isEqualTo(name);
 	}
 }

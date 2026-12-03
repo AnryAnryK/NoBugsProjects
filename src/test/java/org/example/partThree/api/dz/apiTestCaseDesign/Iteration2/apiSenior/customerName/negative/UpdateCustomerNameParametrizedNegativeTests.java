@@ -2,13 +2,9 @@ package org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.cust
 
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.BaseTest;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.messages.AlertMessages;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.models.CustomerNameResponse;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.RandomData;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.ProfileRequester;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.CreateUserByAdminStep;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.CustomerUpdateNameStep;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.RequestSpecs;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.ResponseSpecs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -42,29 +38,15 @@ public class UpdateCustomerNameParametrizedNegativeTests extends BaseTest {
 	@ParameterizedTest
 	public void updateCustomerNameNegativeTests(String invalidName, String errorMessage) {
 		// берём текущее имя и сохраняем в переменную с целью последующей сверки и именем после .put
-		ProfileRequester profileRequester = new ProfileRequester(
-				RequestSpecs.authAsUser(username, password),
-				ResponseSpecs.requestReturnsOK());
-
-		String nameBeforePut = profileRequester
-				.get()
-				.extract()
-				.as(CustomerNameResponse.class)
-				.getName();
+		String nameBeforePut = new CustomerUpdateNameStep(username, password).getCustomerName();
 
 		// авторизация пользователя с последующей попыткой смены имени пользователя на некорректное (ожидаем отрицательный результат)
 		CustomerUpdateNameStep customerUpdateNameStep = new CustomerUpdateNameStep(username, password, invalidName);
 		String customerChangeNameMessageResponse = customerUpdateNameStep.customerInvalidUpdateName();
 		softly.assertThat(customerChangeNameMessageResponse).isEqualTo(errorMessage);
 
-		//проверяем через .get что имя НЕ поменялось на новое некорректное
-		String actualName = new ProfileRequester(
-				RequestSpecs.authAsUser(username, password),
-				ResponseSpecs.requestReturnsOK())
-				.get()
-				.extract()
-				.as(CustomerNameResponse.class)
-				.getName();
+		//проверяем, что имя НЕ поменялось на новое некорректное
+		String actualName = new CustomerUpdateNameStep(username, password).getCustomerName();
 		softly.assertThat(actualName).isEqualTo(nameBeforePut);
 	}
 }

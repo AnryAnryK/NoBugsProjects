@@ -2,18 +2,16 @@ package org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.tran
 
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.BaseTest;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.messages.AlertMessages;
+import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.models.DepositRequest;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.models.DepositResponse;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.models.TransferRequest;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.models.TransferResponse;
+import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.BoundaryValues;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.RandomData;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.DepositRequester;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.TransferRequester;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.CreateAccountByUserStep;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.CreateUserByAdminStep;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.DepositStep;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.TransferStep;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.RequestSpecs;
-import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.ResponseSpecs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -21,6 +19,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
+
+import static org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.Generate.generate;
+import static org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.requests.steps.repeat.Repeat.repeat;
 
 public class TransferBoundaryValuesParametrizedPositiveTests extends BaseTest {
 	String username1 = RandomData.getUsername();
@@ -30,13 +31,10 @@ public class TransferBoundaryValuesParametrizedPositiveTests extends BaseTest {
 
 	long receiverAccountId;
 	long senderAccountId;
-	double balance;
-	double amount;
-	double setBalance5000 = 5000;
-	static final double setAmount9999and99 = 9999.99;
-	static final double setAmount10000 = 10000.00;
-	static final double setAmount00and01 = 0.01;
-	static final double setAmount = RandomData.getAmount();
+	double setBalance5000 = BoundaryValues.BALANCE_5000_00.getBoundaryValue();
+	static final double setAmount9999and99 = BoundaryValues.BALANCE_9999_99.getBoundaryValue();
+	static final double setAmount10000 = BoundaryValues.BALANCE_10000_00.getBoundaryValue();
+	static final double setAmount00and01 = BoundaryValues.BALANCE_0_01.getBoundaryValue();
 	static final String transferSuccessful = AlertMessages.Transfer.TRANSFER_SUCCESSFUL.getMessage();
 
 	@BeforeEach
@@ -65,16 +63,20 @@ public class TransferBoundaryValuesParametrizedPositiveTests extends BaseTest {
 		this.receiverAccountId = createAccountByUserStep2.accountId;
 
 
-		// депозит средств на счёт пользователя 1 (плательщика) - захардкодил balance=5000 и сделал цикл на три итерации, т.к. сделать депозит на сумму более 5000 невозможно из-за ограничений по документации, чтобы в рамках данных тестов денег на счёте точно хватило для перевода, иначе тест будет падать из-за нехватки средств
-		for (int i = 0; i < 3; i++) {
-			DepositStep depositStep = new DepositStep(username1, password1, senderAccountId, setBalance5000);
-			depositStep.addDeposit();
-		}
+		// депозит средств на счёт пользователя 1 (плательщика) - три итерации, т.к. сделать депозит на сумму более 5000 невозможно из-за ограничений по документации, чтобы в рамках данных тестов денег на счёте точно хватило для перевода, иначе тест будет падать из-за нехватки средств
+		repeat(3, () -> {
+			DepositRequest deposit = generate(
+					DepositRequest.class,
+					DepositRequest::setId, senderAccountId,
+					DepositRequest::setBalance, BoundaryValues.BALANCE_5000_00.getBoundaryValue());
+			new DepositStep(username1, password1).addDeposit(deposit);
+		});
 	}
 
 	public static Stream<Arguments> transferTest() {
+		TransferRequest randomTransfer = generate(TransferRequest.class);
 		return Stream.of(
-				Arguments.of(setAmount),
+				Arguments.of(randomTransfer.getAmount()),
 				Arguments.of(setAmount9999and99),
 				Arguments.of(setAmount10000),
 				Arguments.of(setAmount00and01)
@@ -85,30 +87,27 @@ public class TransferBoundaryValuesParametrizedPositiveTests extends BaseTest {
 	@ParameterizedTest
 	public void transferPositiveTests(double amount) {
 		//сумма на счёте после депозита
-		DepositResponse[] accountsBeforeTransfer = new DepositRequester(
-				RequestSpecs.authAsUser(username1, password1),
-				ResponseSpecs.requestReturnsOK())
-				.get()
-				.extract()
-				.as(DepositResponse[].class);
+		TransferStep transferStep = new TransferStep(username1, password1);
+
+		DepositResponse[] accountsBeforeTransfer = new DepositStep(username1, password1).getAllAccountsOfCustomer();
 
 		DepositResponse balanceBeforeTransfer = Arrays.stream(accountsBeforeTransfer)
 				.filter(balance -> balance.getId() == senderAccountId).findFirst().orElseThrow();
 
 
 		// трансфер
-		TransferStep transferStep = new TransferStep(username1, password1, senderAccountId, receiverAccountId, amount);
-		TransferResponse messageAfterRequest = transferStep.makeTransfer();
+		TransferRequest request = generate(
+				TransferRequest.class,
+				TransferRequest::setSenderAccountId, senderAccountId,
+				TransferRequest::setReceiverAccountId, receiverAccountId,
+				TransferRequest::setAmount, amount);
+
+		TransferResponse messageAfterRequest = transferStep.makeTransfer(request);
 		softly.assertThat(messageAfterRequest.getMessage()).isEqualTo(transferSuccessful);
 
 
 		//сумма на счёте после трансфера
-		DepositResponse[] accountsAfterTransfer = new DepositRequester(
-				RequestSpecs.authAsUser(username1, password1),
-				ResponseSpecs.requestReturnsOK())
-				.get()
-				.extract()
-				.as(DepositResponse[].class);
+		DepositResponse[] accountsAfterTransfer = new DepositStep(username1, password1).getAllAccountsOfCustomer();
 
 		DepositResponse balanceAfterTransfer = Arrays.stream(accountsAfterTransfer)
 				.filter(balance -> balance.getId() == senderAccountId).findFirst().orElseThrow();

@@ -6,6 +6,8 @@ import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.reque
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.RequestSpecs;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.ResponseSpecs;
 
+import static org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.Generate.generate;
+
 public class CustomerUpdateNameStep {
 	String username;
 	String password;
@@ -17,11 +19,15 @@ public class CustomerUpdateNameStep {
 		this.name = name;
 	}
 
+	public CustomerUpdateNameStep(String username, String password) {
+		this.username = username;
+		this.password = password;
+	}
+
 	public String customerUpdateName() {
-		CustomerNameRequest customerNameRequest = CustomerNameRequest
-				.builder()
-				.name(name)
-				.build();
+		CustomerNameRequest customerNameRequest = generate(
+				CustomerNameRequest.class,
+				CustomerNameRequest::setName, name);
 
 		return new ProfileRequester(
 				RequestSpecs.authAsUser(username, password),
@@ -33,10 +39,9 @@ public class CustomerUpdateNameStep {
 	}
 
 	public String customerInvalidUpdateName() {
-		CustomerNameRequest customerNameRequest = CustomerNameRequest
-				.builder()
-				.name(name)
-				.build();
+		CustomerNameRequest customerNameRequest = generate(
+				CustomerNameRequest.class,
+				CustomerNameRequest::setName, name);
 
 		return new ProfileRequester(
 				RequestSpecs.authAsUser(username, password),
@@ -44,5 +49,15 @@ public class CustomerUpdateNameStep {
 				.put(customerNameRequest)
 				.extract()
 				.asString();
+	}
+
+	public String getCustomerName() {
+		return new ProfileRequester(
+				RequestSpecs.authAsUser(username, password),
+				ResponseSpecs.requestReturnsOK())
+				.get()
+				.extract()
+				.as(CustomerNameResponse.class)
+				.getName();
 	}
 }

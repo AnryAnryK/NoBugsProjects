@@ -7,6 +7,8 @@ import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.reque
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.RequestSpecs;
 import org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.specs.ResponseSpecs;
 
+import static org.example.partThree.api.dz.apiTestCaseDesign.Iteration2.apiSenior.randomizer.Generate.generate;
+
 public class CreateUserByAdminStep {
 	public final String username;
 	public final String password;
@@ -18,12 +20,11 @@ public class CreateUserByAdminStep {
 
 	public void createUserByAdmin() {
 		// создание пользователя
-		CreateUserRequest createUserRequest = CreateUserRequest
-				.builder()
-				.username(username)
-				.password(password)
-				.role(Roles.USER.toString())
-				.build();
+		CreateUserRequest createUserRequest = generate(
+				CreateUserRequest.class,
+				CreateUserRequest::setUsername, username,
+				CreateUserRequest::setPassword, password);
+		createUserRequest.setRole(Roles.USER.toString());
 
 		new AdminCreateUserRequester(
 				RequestSpecs.adminSpec(),
