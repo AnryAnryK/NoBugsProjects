@@ -50,8 +50,7 @@
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
-            <version>4.13.0</version> <!-- Актуальная версия Selenium -->
-            <scope>compile</scope>
+            <version>4.54.0</version>
         </dependency>
 
         <!-- Используем нужную версию WebDriverManager -->
@@ -66,6 +65,11 @@
             <artifactId>rest-assured</artifactId>
             <version>5.5.7</version>
             <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide</artifactId>
+            <version>7.19.1</version>
         </dependency>
         <dependency>
             <groupId>org.assertj</groupId>
